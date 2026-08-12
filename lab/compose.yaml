@@ -1,0 +1,133 @@
+name: pgday-ai-pg-evidence
+
+services:
+  # ---------------------------------------------------------------- slides
+  slides:
+    image: docker.io/library/python:3.12-slim
+    container_name: pgday-evidence-slides
+    restart: unless-stopped
+    working_dir: /slides
+    command: ["python3", "-m", "http.server", "8795", "--bind", "0.0.0.0"]
+    ports:
+      - "${SLIDES_PORT:-8795}:8795"
+    volumes:
+      - ../slides:/slides:ro
+
+  # Offline backup demo. Runs with no database, for a hostile stage network.
+  simulator:
+    image: docker.io/library/python:3.12-slim
+    container_name: pgday-evidence-sim
+    restart: unless-stopped
+    working_dir: /sim
+    command: ["python3", "/sim/server.py"]
+    environment:
+      SIM_HOST: "0.0.0.0"
+      SIM_PORT: "8796"
+    ports:
+      - "${SIM_PORT:-8796}:8796"
+    volumes:
+      - ./simulator:/sim:ro
+
+  # ------------------------------------------------------------ PostgreSQL
+  postgres:
+    image: docker.io/library/postgres:17-alpine
+    container_name: pgday-evidence-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: pgday
+      POSTGRES_DB: pgday
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - log_lock_waits=on
+      - -c
+      - deadlock_timeout=500ms
+      - -c
+      - max_connections=100
+    ports:
+      - "${PG_PORT:-55432}:5432"
+    volumes:
+      - ./sql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pgday"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # ------------------------------------------- case-file agent + MCP tools
+  agent:
+    build:
+      context: ./agent
+      dockerfile: Containerfile
+    image: pgday-evidence-agent
+    container_name: pgday-evidence-agent
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AGENT_PORT: "8797"
+      DEMO_DATABASE: pgday
+      OBSERVER_DSN: postgresql://ai_observer:demo_observer@postgres:5432/pgday
+      VALIDATOR_DSN: postgresql://ai_validator:demo_validator@postgres:5432/pgday
+      APPROVER_DSN: postgresql://ai_approver:demo_approver@postgres:5432/pgday
+      EXECUTOR_DSN: postgresql://ai_executor:demo_executor@postgres:5432/pgday
+      BLOCKER_DSN: postgresql://checkout_migrator:demo_migrator@postgres:5432/pgday
+      WAITER_DSN: postgresql://checkout_app:demo_checkout@postgres:5432/pgday
+      # Defaults to the ollama service below. To use a faster, GPU-accelerated
+      # Ollama running natively on your laptop instead:
+      #   OLLAMA_URL=http://host.containers.internal:11434 podman compose up -d agent
+      OLLAMA_URL: "${OLLAMA_URL:-http://ollama:11434}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-llama3.2:3b}"
+    ports:
+      - "${AGENT_PORT:-8797}:8797"
+
+  # ---------------------------------------------------------- observability
+  prometheus:
+    image: docker.io/prom/prometheus:v2.55.1
+    container_name: pgday-evidence-prom
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2h
+    ports:
+      - "${PROM_PORT:-9091}:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: docker.io/grafana/grafana:11.3.0
+    container_name: pgday-evidence-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: pgday
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_THEME: dark
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  # ------------------------------------------------------- the local model
+  # The model itself must be pulled once:  ./scripts/model.sh
+  ollama:
+    image: docker.io/ollama/ollama:latest
+    container_name: pgday-evidence-ollama
+    restart: unless-stopped
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+
+volumes:
+  ollama-models:

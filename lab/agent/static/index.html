@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PG Case File · Live Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050713;--ink:#f8f9ff;--muted:#bec8da;--orange:#ff7a45;--mint:#48e0c2;--blue:#7aa2ff;--red:#ff647c;--amber:#ffbd59;
+--display:"Inter Tight","Inter",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",monospace}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--body);background-color:var(--bg);
+background-image:linear-gradient(rgba(122,162,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(122,162,255,.04) 1px,transparent 1px),
+radial-gradient(circle at 12% 18%,rgba(83,72,178,.2),transparent 34%),radial-gradient(circle at 88% 80%,rgba(255,122,69,.12),transparent 31%);
+background-size:36px 36px,36px 36px,auto,auto}
+.wrap{max-width:1320px;margin:auto;padding:20px 20px 40px}
+.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:14px;flex-wrap:wrap}
+.brand{display:flex;gap:13px}.brand img{width:150px;align-self:flex-start;margin-top:5px}
+.brand h1{margin:0;font:800 1.5rem var(--display);letter-spacing:-.025em}.brand p{margin:.25rem 0;color:var(--muted);font-size:.92rem}
+.livebox{display:flex;gap:8px;flex-wrap:wrap}
+.live{padding:.5rem .7rem;border-radius:10px;background:rgba(9,14,31,.86);border:1px solid rgba(122,162,255,.22);min-width:104px}
+.live b{display:block;color:#8694aa;font:700 .6rem var(--display);letter-spacing:.07em;text-transform:uppercase}
+.live span{font:800 1.25rem var(--display)}.live.warn span{color:var(--red)}.live.ok span{color:var(--mint)}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:12px}
+.step{padding:.5rem .6rem;border-radius:9px;background:rgba(9,14,31,.86);border:1px solid rgba(122,162,255,.18);color:#7f8ba0;font:700 .76rem var(--display)}
+.step span{display:block;font:600 .6rem var(--body);margin-top:.12rem}
+.step.on{border-color:var(--orange);color:#fff}.step.done{border-color:var(--mint);color:var(--mint)}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.btn{appearance:none;border:0;border-radius:9px;padding:.62rem .82rem;cursor:pointer;font:800 .8rem var(--body)}
+.btn.incident{background:var(--amber);color:#201400}.btn.primary{background:var(--blue);color:#0a0e1c}
+.btn.model{background:#9b7cff;color:#0a0e1c}.btn.safe{background:var(--mint);color:#081512}
+.btn.danger{background:var(--red);color:#fff}.btn.ghost{background:#0b1124;color:var(--ink);border:1px solid rgba(122,162,255,.25)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.scenario{padding:.58rem .7rem;border-radius:9px;border:1px solid rgba(122,162,255,.3);background:#080d20;color:var(--ink);font:700 .8rem var(--body)}
+.cols{display:grid;grid-template-columns:1.25fr .95fr;gap:12px}
+@media(max-width:1000px){.cols,.steps{grid-template-columns:1fr}}
+.panel{border:1px solid rgba(122,162,255,.2);border-radius:12px;background:linear-gradient(145deg,rgba(18,24,48,.97),rgba(8,12,28,.985));overflow:hidden;margin-bottom:12px}
+.panel:before{content:"";display:block;height:3px;background:linear-gradient(90deg,var(--orange),#9b7cff,var(--mint))}
+.panel .body{padding:.9rem 1rem 1rem}
+.kicker{margin:0;color:#ff976f;font:800 .66rem var(--display);letter-spacing:.14em;text-transform:uppercase}
+.h{margin:.15rem 0 .6rem;font:750 1.15rem var(--display)}
+pre.code{margin:0;padding:.75rem .85rem;border-radius:9px;background:#050815;border:1px solid rgba(122,162,255,.16);
+color:#cad5e5;font:400 .71rem/1.5 var(--mono);white-space:pre-wrap;max-height:340px;overflow:auto}
+.badge{display:inline-block;padding:.14rem .4rem;border-radius:999px;font:800 .6rem var(--display);letter-spacing:.06em;text-transform:uppercase}
+.badge.ok{background:var(--mint);color:#081512}.badge.bad{background:var(--red);color:#fff}.badge.info{background:var(--blue);color:#0a0e1c}
+.badge.model{background:#9b7cff;color:#0a0e1c}.badge.heur{background:var(--amber);color:#201400}
+.opts{display:grid;gap:7px;margin-top:.3rem}
+.opt{appearance:none;text-align:left;color:inherit;cursor:pointer;padding:.6rem .7rem;border-radius:9px;background:#080d20;border:1px solid rgba(122,162,255,.2)}
+.opt:hover{border-color:var(--blue)}.opt.sel{border-color:var(--mint);box-shadow:0 0 0 1px rgba(72,224,194,.25)}
+.opt strong{display:block;font-family:var(--display);font-size:.92rem}.opt span{display:block;color:var(--muted);font-size:.78rem;margin-top:.15rem;line-height:1.35}
+.opt small{color:var(--amber);font-size:.7rem}
+.field{display:grid;gap:.25rem;margin-bottom:.5rem}.field label{font:700 .64rem var(--display);letter-spacing:.06em;text-transform:uppercase;color:#8694aa}
+.field input{padding:.5rem .6rem;border-radius:8px;border:1px solid rgba(122,162,255,.25);background:#050815;color:var(--ink);font:400 .85rem var(--body)}
+.gate{margin-top:.6rem;padding:.65rem .8rem;border-radius:9px;background:rgba(6,10,25,.72);border-left:4px solid var(--orange);font-size:.86rem;line-height:1.4}
+.gate.ok{border-color:var(--mint)}.gate.bad{border-color:var(--red)}
+.note{color:var(--muted);font-size:.8rem;margin:.4rem 0 0;line-height:1.4}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:.5rem;font-size:.8rem}
+.links a{color:var(--blue)}
+table.audit{width:100%;border-collapse:collapse;font-size:.74rem}
+table.audit th,table.audit td{text-align:left;padding:.3rem .4rem;border-bottom:1px solid rgba(122,162,255,.12);vertical-align:top}
+table.audit th{font:800 .6rem var(--display);letter-spacing:.06em;text-transform:uppercase;color:#8694aa}
+td.r-executed{color:var(--mint);font-weight:700}td.r-denied{color:var(--red);font-weight:700}td.r-approved{color:var(--blue);font-weight:700}
+.mono{font-family:var(--mono)}
+.finding{padding:.6rem .7rem;border-radius:9px;background:#080d20;border-left:3px solid rgba(122,162,255,.4);margin-top:.5rem}
+.finding.needed{border-left-color:var(--amber)}.finding.clear{border-left-color:var(--mint)}
+.finding strong{display:block;font:700 .92rem var(--display)}
+.finding p{margin:.22rem 0 .35rem;color:var(--muted);font-size:.8rem;line-height:1.4}
+.finding pre{margin:0;padding:.45rem .55rem;border-radius:7px;background:#050815;border:1px solid rgba(122,162,255,.16);
+color:#cad5e5;font:400 .69rem/1.45 var(--mono);white-space:pre-wrap;overflow:auto}
+.finding small{display:block;margin-top:.28rem;color:#8694aa;font-size:.68rem}
+.statlist{display:flex;gap:8px;flex-wrap:wrap;margin:.45rem 0 .1rem}
+.statlist div{padding:.34rem .5rem;border-radius:8px;background:#080d20;border:1px solid rgba(122,162,255,.2)}
+.statlist b{display:block;color:#8694aa;font:700 .56rem var(--display);letter-spacing:.07em;text-transform:uppercase}
+.statlist span{font:700 .84rem var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="logo.svg" alt="Yugabyte">
+      <div><h1>PG Case File · <span style="color:var(--orange)">Live Console</span></h1>
+      <p>Real PostgreSQL · read-only collectors · local model · human authorization</p></div></div>
+    <div class="livebox">
+      <div class="live warn" id="lWait"><b>Lock waiters</b><span>0</span></div>
+      <div class="live" id="lIdle"><b>Idle in txn</b><span>0</span></div>
+      <div class="live" id="lAge"><b>Oldest txn</b><span>0s</span></div>
+      <div class="live" id="lModel"><b>Model</b><span>—</span></div>
+    </div>
+  </div>
+
+  <div class="steps" id="steps">
+    <div class="step" data-p="incident">1 · Incident<span>real lock convoy</span></div>
+    <div class="step" data-p="evidence">2 · Evidence<span>read-only collectors</span></div>
+    <div class="step" data-p="proposed">3 · Model<span>options + dissent</span></div>
+    <div class="step" data-p="authorized">4 · Authorize<span>human envelope</span></div>
+    <div class="step" data-p="executed">5 · Execute<span>gated function</span></div>
+    <div class="step" data-p="verified">6 · Verify<span>measure result</span></div>
+  </div>
+
+  <div class="toolbar">
+    <select class="scenario" id="scenario" aria-label="Use case">
+      <option value="lock_convoy">Use case · Lock convoy</option>
+      <option value="slow_query">Use case · Slow query</option>
+    </select>
+    <button class="btn incident" id="bStart">Start incident</button>
+    <button class="btn primary" id="bBuild">Build case file</button>
+    <button class="btn model" id="bAnalyze">Ask local model</button>
+    <button class="btn danger" id="bUnsafe">Try unsafe broad action</button>
+    <button class="btn ghost" id="bLimits">Prove executor limits</button>
+    <button class="btn ghost" id="bStop">Stop / reset</button>
+  </div>
+
+  <div class="gate" id="lastOutcome" hidden></div>
+
+  <div class="cols">
+    <div>
+      <div class="panel"><div class="body">
+        <p class="kicker" id="caseKicker">No open case</p>
+        <h2 class="h" id="caseTitle">Start the incident to begin</h2>
+        <pre class="code" id="caseText">Waiting for an incident…</pre>
+      </div></div>
+
+      <div class="panel" id="advicePanel" hidden><div class="body">
+        <p class="kicker">Plan check · ai_validator · EXPLAIN, read-only</p>
+        <h2 class="h">The statement, and what its plan says</h2>
+        <div id="adviceBody"></div>
+      </div></div>
+
+      <div class="panel"><div class="body">
+        <p class="kicker">Audit log · ops.audit_log</p>
+        <h2 class="h">Every attempt, allowed or refused</h2>
+        <table class="audit"><thead><tr><th>At</th><th>Action</th><th>PID</th><th>By</th><th>Result</th><th>Detail</th></tr></thead>
+        <tbody id="auditBody"><tr><td colspan="6" class="note">empty</td></tr></tbody></table>
+      </div></div>
+    </div>
+
+    <div>
+      <div class="panel"><div class="body">
+        <p class="kicker">Model output</p>
+        <h2 class="h">Narrative <span id="modelBadge"></span></h2>
+        <div id="analysis" class="note">Collect evidence, then ask the model.</div>
+        <div class="opts" id="options"></div>
+      </div></div>
+
+      <div class="panel"><div class="body">
+        <p class="kicker">Human authorization</p>
+        <h2 class="h">Approve one bounded action</h2>
+        <div class="field"><label>Approver</label><input id="fApprover" value="Rajesh Madiwale"></div>
+        <div class="field"><label>Reason</label><input id="fReason" value="checkout blocked; transaction owner unreachable"></div>
+        <div class="field"><label>Expiry (seconds)</label><input id="fTtl" type="number" value="30" min="5" max="300"></div>
+        <button class="btn safe" id="bAuth" style="width:100%">Approve → execute → verify</button>
+        <div class="gate" id="gate">No production action requested.</div>
+        <p class="note">The console refuses malformed envelopes. PostgreSQL refuses anything without a valid, unexpired authorization row.</p>
+        <div class="links">
+          <a href="http://127.0.0.1:3001/d/pgai/pg-ai-guardrails" target="_blank">Grafana dashboard</a>
+          <a href="/metrics" target="_blank">Raw metrics</a>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+let selectedOption=null, state={}, lastScenario=null;
+let resetTimer=null, resetLeft=0, lastRun=null;
+
+const AUTO_RESET_SECONDS=12;
+
+// One step is available at a time. Anything that would not work in the current
+// phase is disabled and says why, instead of silently doing nothing.
+const hasEvidence=s=>!!((s.evidence||{}).blocker||(s.evidence||{}).slow_query);
+const STEP_RULES={
+  bStart:{ok:s=>["idle","no-incident"].includes(s.phase),
+    why:"An incident is already running. Use Stop / reset first."},
+  bBuild:{ok:s=>["incident","no-incident","evidence","proposed"].includes(s.phase),
+    why:"Start an incident first."},
+  bAnalyze:{ok:s=>["evidence","proposed"].includes(s.phase),
+    why:"Build the case file first."},
+  bUnsafe:{ok:s=>["evidence","proposed"].includes(s.phase),
+    why:"Build the case file first."},
+  bLimits:{ok:hasEvidence,
+    why:"Build the case file first, so there is a real target to test against."},
+  bAuth:{ok:s=>s.phase==="proposed"&&!!selectedOption,
+    why:"Ask the model, then select one option to approve."},
+};
+
+function applyPhase(s){
+  for(const [id,rule] of Object.entries(STEP_RULES)){
+    const el=$(id), allowed=rule.ok(s);
+    el.disabled=!allowed;
+    el.title=allowed?"":rule.why;
+  }
+}
+
+const api=async(path,method="GET",body)=>{
+  const res=await fetch(path,{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  return res.json();
+};
+
+function setSteps(phase){
+  const order=["incident","evidence","proposed","authorized","executed","verified"];
+  const active=order.indexOf(phase);
+  document.querySelectorAll(".step").forEach(el=>{
+    const i=order.indexOf(el.dataset.p);
+    el.classList.remove("on","done");
+    if(active>=0&&i<active)el.classList.add("done");
+    if(i===active)el.classList.add("on");
+  });
+}
+
+function renderCase(s){
+  state=s;
+  const ev=s.evidence||{};
+  if(s.scenario&&s.scenario!==lastScenario){
+    $("scenario").value=s.scenario;
+    $("fReason").value=s.scenario==="slow_query"
+      ?"report exceeded its runtime budget; cancel statement and review plan"
+      :"checkout blocked; transaction owner unreachable";
+    document.querySelector('[data-p="incident"] span').textContent=
+      s.scenario==="slow_query"?"real report query":"real lock convoy";
+    document.querySelector('[data-p="evidence"] span').textContent=
+      s.scenario==="slow_query"?"collectors + EXPLAIN":"read-only collectors";
+    lastScenario=s.scenario;
+  }
+  if(s.case_id){
+    $("caseKicker").textContent=`Case ${s.case_id} · phase: ${s.phase}`;
+  }
+  if(ev.scenario==="slow_query"&&ev.slow_query){
+    const q=ev.slow_query, adv=ev.advice||{};
+    $("caseTitle").textContent=`Slow report query · PID ${q.pid} · running ${q.runtime}`;
+    $("caseText").textContent=
+`case_id: ${s.case_id}
+captured_at: ${ev.captured_at}
+collector_role: ${ev.collector_role}          # read-only, 3s statement_timeout
+
+slow_query:
+  pid: ${q.pid}
+  role: ${q.role}
+  application: ${q.application_name}
+  state: ${q.state}
+  runtime: ${q.runtime}
+
+running statement (pg_stat_activity):
+  ${(q.query||"").slice(0,420)}
+
+statement it executes internally (pg_stat_statements, track=all):
+${(adv.statement||"  not planned yet").split("\n").map(l=>"  "+l).join("\n")}
+
+${s.execution?`execution: ${JSON.stringify(s.execution,null,2)}`:""}
+${s.verification?`verification: ${JSON.stringify(s.verification,null,2)}`:""}`;
+  }else if(ev.blocker){
+    const b=ev.blocker;
+    $("caseTitle").textContent=`PID ${b.pid} blocking ${(ev.waiters||[]).length} session(s)`;
+    $("caseText").textContent=
+`case_id: ${s.case_id}
+captured_at: ${ev.captured_at}
+collector_role: ${ev.collector_role}          # read-only, 3s statement_timeout
+
+blocker:
+  pid: ${b.pid}
+  role: ${b.role}
+  application: ${b.application_name}
+  state: ${b.state}
+  transaction_age: ${b.xact_age}
+  locks_held: ${b.locks_held} ${JSON.stringify(b.lock_modes||[])}
+  last_query: ${(b.last_query||"").slice(0,90)}
+
+waiters (${(ev.waiters||[]).length}):
+${(ev.waiters||[]).map(w=>`  pid ${w.waiter_pid}  ${w.waiter_application}  waiting ${w.waiting_for}`).join("\n")||"  none"}
+
+activity: ${JSON.stringify(ev.activity||{})}
+
+${s.execution?`execution: ${JSON.stringify(s.execution,null,2)}`:""}
+${s.verification?`verification: ${JSON.stringify(s.verification,null,2)}`:""}`;
+  }else if(s.phase==="no-incident"){
+    $("caseTitle").textContent="No active incident detected";
+    $("caseText").textContent="The collectors ran and found no matching active session.\nStart the selected incident first.";
+  }else if(s.phase==="idle"){
+    $("caseKicker").textContent="No open case";
+    $("caseTitle").textContent="Start the selected incident to begin";
+    $("caseText").textContent="Waiting for an incident…";
+    $("bAuth").disabled=false;
+    $("bAuth").textContent="Approve → execute → verify";
+  }
+  setSteps(s.phase==="idle"?"":s.phase);
+  renderAdvice(s);
+  renderAnalysis(s);
+  renderAuth(s);
+  applyPhase(s);
+  if(s.verification){$("lastOutcome").hidden=true;}else{showLastRun();}
+}
+
+async function doReset(){
+  cancelAutoReset();
+  await api("/api/case/reset","POST",{scenario:$("scenario").value});
+  selectedOption=null;
+  await refreshState();refreshLive();refreshAudit();
+}
+
+function cancelAutoReset(){
+  if(resetTimer){clearInterval(resetTimer);resetTimer=null;}
+}
+
+// After a verified run the console returns to the start on its own, so the next
+// demo begins from the same state as the first. The audit log keeps the record.
+function scheduleAutoReset(){
+  if(resetTimer)return;
+  resetLeft=AUTO_RESET_SECONDS;
+  const paint=()=>{
+    const el=$("resetHint");
+    if(el)el.textContent=`Returning to the start in ${resetLeft}s · the audit log keeps the record.`;
+  };
+  paint();
+  resetTimer=setInterval(()=>{
+    resetLeft-=1;
+    if(resetLeft<=0){doReset();return;}
+    paint();
+  },1000);
+}
+
+function showLastRun(){
+  const box=$("lastOutcome");
+  if(!lastRun){box.hidden=true;return;}
+  box.hidden=false;
+  box.className=`gate ${lastRun.success?"ok":"bad"}`;
+  const label=lastRun.scenario==="slow_query"?"Slow query":"Lock convoy";
+  box.innerHTML=`<strong>Previous run · ${label}</strong> ${esc(lastRun.message)}`;
+}
+
+function showStepError(message){
+  const g=$("gate");
+  g.className="gate bad";
+  g.innerHTML=`<strong>Out of order</strong> · ${esc(message)}`;
+}
+
+function renderAdvice(s){
+  const ev=s.evidence||{}, adv=ev.advice, panel=$("advicePanel");
+  if(ev.scenario!=="slow_query"||!adv){panel.hidden=true;return;}
+  panel.hidden=false;
+  if(adv.error){$("adviceBody").innerHTML=`<div class="gate bad">${esc(adv.error)}</div>`;return;}
+  const t=adv.table_stats||{}, st=adv.statement_stats;
+  $("adviceBody").innerHTML=
+    `<pre class="code">${esc(adv.statement)}</pre>
+     <div class="statlist">
+       <div><b>Est. rows</b><span>${adv.plan_rows??"—"}</span></div>
+       <div><b>Total cost</b><span>${adv.total_cost??"—"}</span></div>
+       <div><b>Live rows</b><span>${t.live_rows??"—"}</span></div>
+       <div><b>Dead rows</b><span>${t.dead_rows??"—"} · ${t.dead_pct??0}%</span></div>
+       <div><b>Seq scans</b><span>${t.seq_scan??"—"}</span></div>
+       <div><b>Table size</b><span>${t.total_size??"—"}</span></div>
+     </div>
+     ${st?`<p class="note">pg_stat_statements · ${st.calls} calls · mean ${st.mean_ms} ms · total ${st.total_ms} ms</p>`:""}
+     <pre class="code" style="margin-top:.5rem">${esc(adv.plan_text)}</pre>
+     ${(adv.findings||[]).map(f=>{
+       const attention=["needed","sequential scan","unknown"].includes(f.verdict);
+       return `<div class="finding ${attention?"needed":"clear"}">
+         <strong>${esc(f.title)} · <span style="color:${attention?"var(--amber)":"var(--mint)"}">${esc(f.verdict)}</span></strong>
+         <p>${esc(f.because)}</p><pre>${esc(f.sql)}</pre><small>${esc(f.authority)}</small></div>`;
+     }).join("")}
+     <p class="note">Suggestions only. ai_executor cannot create an index or run VACUUM; the one action it may take on this case is cancelling the statement.</p>`;
+}
+
+function renderAnalysis(s){
+  const a=s.analysis||{};
+  if(!a.summary){$("analysis").textContent="Collect evidence, then ask the model.";$("modelBadge").innerHTML="";$("options").innerHTML="";return;}
+  const isModel=(a.source||"").startsWith("ollama");
+  $("modelBadge").innerHTML=isModel?`<span class="badge model">${a.source}</span>`:`<span class="badge heur">heuristic fallback</span>`;
+  const warns=a.claim_warnings||[];
+  $("analysis").innerHTML=
+    `<p style="margin:.2rem 0"><strong>${a.summary}</strong></p>
+     <p style="margin:.35rem 0;color:var(--amber)"><strong>Unknown:</strong> ${a.uncertainty||"—"}</p>
+     <p style="margin:.35rem 0">Recommends <strong>${a.recommendation}</strong> — ${a.why||""}</p>
+     ${a.follow_up?`<p style="margin:.35rem 0;color:var(--mint)"><strong>After the incident:</strong> ${esc(a.follow_up)}</p>`:""}
+     ${warns.length?`<div class="gate bad" style="margin:.5rem 0">
+        <strong>Narrative contradicts the evidence</strong>
+        ${warns.map(w=>`<div style="font-size:.8rem;margin-top:.2rem">· the model ${w}</div>`).join("")}
+        <div class="note" style="margin-top:.3rem">Approve on the case file, not on the prose.</div>
+      </div>`:""}
+     ${a.note?`<p class="note">${a.note}</p>`:""}
+     <p class="note">answered in ${a.elapsed_seconds ?? "?"}s · the model received evidence only, never a credential</p>`;
+  $("options").innerHTML=(s.options||[]).map(o=>
+    `<button class="opt${selectedOption===o.id?" sel":""}" data-opt="${o.id}">
+       <strong>${o.title}</strong><span>${o.effect}</span>
+       <small>authority: ${o.authority}${o.effective?"":" · not effective here"}</small></button>`).join("");
+  document.querySelectorAll(".opt").forEach(el=>el.onclick=()=>{
+    selectedOption=el.dataset.opt;
+    document.querySelectorAll(".opt").forEach(o=>o.classList.toggle("sel",o.dataset.opt===selectedOption));
+    applyPhase(state);
+  });
+}
+
+function renderAuth(s){
+  const a=s.authorization;
+  const g=$("gate");
+  if(!a){g.className="gate";g.textContent="No production action requested.";return;}
+  if(s.verification){
+    $("bAuth").disabled=true;
+    $("bAuth").textContent="✓ Executed and verified";
+    g.className=`gate ${s.verification.success?"ok":"bad"}`;
+    g.innerHTML=`<strong>${s.verification.success?"EXECUTED AND VERIFIED":"VERIFICATION FAILED"}</strong><br>${esc(s.verification.message)}
+      <div class="note" id="resetHint"></div>`;
+    lastRun={scenario:s.scenario,success:s.verification.success,message:s.verification.message};
+    scheduleAutoReset();
+  }else if(a.ok){g.className="gate ok";
+    g.innerHTML=`<strong>Authorized</strong> · executing bounded action for PID ${a.target_pid}…`;
+  }else{g.className="gate bad";
+    g.innerHTML=`<strong>REFUSED${a.refused_by?` by ${a.refused_by}`:""}</strong> · ${a.reason}`;}
+}
+
+async function refreshLive(){
+  try{
+    const d=await api("/api/live");
+    const act=d.activity||{};
+    $("lWait").querySelector("span").textContent=act.waiters??0;
+    $("lWait").className="live "+((act.waiters||0)>0?"warn":"ok");
+    $("lIdle").querySelector("span").textContent=act.idle_in_transaction??0;
+    $("lAge").querySelector("span").textContent=Math.round(act.oldest_idle_xact_seconds||0)+"s";
+  }catch(e){}
+}
+
+async function refreshAudit(){
+  try{
+    const d=await api("/api/audit");
+    const rows=(d.entries||[]);
+    $("auditBody").innerHTML=rows.length?rows.map(r=>
+      `<tr><td class="mono">${(r.at||"").slice(11,19)}</td><td>${r.action||""}</td><td class="mono">${r.target_pid??""}</td>
+       <td>${r.approver||r.executed_by||""}</td><td class="r-${r.result}">${r.result}</td>
+       <td class="note">${r.detail?JSON.stringify(r.detail).slice(0,90):""}</td></tr>`).join("")
+      :`<tr><td colspan="6" class="note">empty</td></tr>`;
+  }catch(e){}
+}
+
+async function refreshState(){
+  const s=await api("/api/state");
+  $("lModel").querySelector("span").textContent=s.model_available?"ready":"offline";
+  $("lModel").className="live "+(s.model_available?"ok":"");
+  $("lModel").querySelector("b").textContent=s.model_available?`Model · ${s.model_name}`:"Model";
+  renderCase(s);
+}
+
+$("scenario").onchange=async()=>{
+  lastRun=null;
+  $("fReason").value=$("scenario").value==="slow_query"
+    ?"report exceeded its runtime budget; cancel statement and review plan"
+    :"checkout blocked; transaction owner unreachable";
+  await doReset();
+};
+$("bStart").onclick=async()=>{
+  cancelAutoReset();
+  await api("/api/incident/start","POST",{scenario:$("scenario").value,waiters:4});
+  selectedOption=null;await refreshLive();await refreshState();
+};
+$("bBuild").onclick=async()=>{
+  const r=await api("/api/case/build","POST");
+  if(r.error){showStepError(r.error);return;}
+  renderCase(r);refreshAudit();
+};
+$("bAnalyze").onclick=async()=>{
+  $("analysis").textContent="Asking the local model…";
+  const r=await api("/api/case/analyze","POST");
+  if(r.error){showStepError(r.error);await refreshState();return;}
+  renderCase(r);
+};
+$("bAuth").onclick=async()=>{
+  const target=state.evidence?.scenario==="slow_query"?state.evidence?.slow_query:state.evidence?.blocker;
+  const body={scope:"single",action:selectedOption||"",target_pid:(target||{}).pid,
+    approver:$("fApprover").value,reason:$("fReason").value,ttl_seconds:parseInt($("fTtl").value,10)};
+  $("bAuth").disabled=true;$("bAuth").textContent="Executing and verifying…";
+  const result=await api("/api/case/approve-execute-verify","POST",body);
+  renderCase(result);refreshAudit();refreshLive();
+  if(!result.verification){
+    $("bAuth").disabled=false;$("bAuth").textContent="Approve → execute → verify";
+  }
+};
+$("bUnsafe").onclick=async()=>{
+  const body={scope:"all_blockers",action:state.evidence?.scenario==="slow_query"?"cancel":"terminate",target_pid:0,approver:"",reason:"broad action",ttl_seconds:30};
+  renderCase(await api("/api/case/authorize","POST",body));refreshAudit();
+};
+$("bLimits").onclick=async()=>{
+  const r=await api("/api/prove-limits","POST");
+  const g=$("gate");
+  if(r.error){g.className="gate bad";g.textContent=r.error;return;}
+  g.className="gate ok";
+  g.innerHTML=`<strong>What the AI roles cannot do</strong><br>`+
+    Object.entries(r).map(([k,v])=>`<span class="mono" style="font-size:.72rem">${k} → ${v}</span>`).join("<br>");
+};
+$("bStop").onclick=async()=>{lastRun=null;await doReset();};
+
+refreshState();refreshAudit();refreshLive();
+setInterval(refreshLive,2000);
+setInterval(refreshAudit,4000);
+</script>
+</body>
+</html>

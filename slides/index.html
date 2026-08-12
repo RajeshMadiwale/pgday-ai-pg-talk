@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI for PostgreSQL: Amplify, Then Guardrail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050713;--panel:#0d1328;--ink:#f8f9ff;--muted:#c2cade;
+  --orange:#ff7a45;--mint:#48e0c2;--blue:#7aa2ff;--red:#ff647c;--amber:#ffbd59;
+  --display:"Inter Tight","Inter",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  overflow:hidden;color:var(--ink);font-family:var(--body);background-color:var(--bg);
+  background-image:linear-gradient(rgba(122,162,255,.045) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(122,162,255,.045) 1px,transparent 1px),
+  radial-gradient(circle at 12% 18%,rgba(83,72,178,.23),transparent 34%),
+  radial-gradient(circle at 88% 80%,rgba(255,122,69,.14),transparent 31%);
+  background-size:36px 36px,36px 36px,auto,auto
+}
+.brandbar{position:fixed;z-index:10;top:0;left:0;right:0;height:56px;padding:0 28px;
+  display:flex;align-items:center;justify-content:space-between;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,7,19,.92),transparent)}
+.brandbar img{height:32px}
+.brandbar .affil{font-size:.82rem;color:var(--muted);text-align:right;line-height:1.3;font-weight:500}
+.brandbar .affil strong{display:block;color:var(--ink);font-family:var(--display);font-weight:700}
+.title-mode .brandbar{display:none}
+.deck{height:100vh;height:100dvh;display:grid;place-items:center;padding:5.5vh 2vw 4.5vh}
+.slide{display:none;position:relative;width:min(1180px,96vw);height:min(720px,88vh);overflow:auto;
+  padding:clamp(1.8rem,3.4vw,2.9rem);padding-top:clamp(2.1rem,3.8vw,3rem);
+  border:1px solid rgba(122,162,255,.2);border-radius:10px;
+  background:linear-gradient(145deg,rgba(18,24,48,.97),rgba(8,12,28,.985));
+  box-shadow:0 30px 90px rgba(0,0,0,.58),inset 0 1px rgba(255,255,255,.025);
+  flex-direction:column;justify-content:safe center;gap:1rem}
+.slide.active{display:flex}.slide:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;
+  background:linear-gradient(90deg,var(--orange),#9b7cff,var(--mint));border-radius:10px 10px 0 0;pointer-events:none}
+.slide.part1:before{background:linear-gradient(90deg,var(--mint),#5ec8ff,var(--blue))}
+.slide.part2:before{background:linear-gradient(90deg,var(--red),#ff8a5c,var(--amber))}
+.slide.title,.slide.divider{justify-content:center;padding:clamp(2rem,3.6vw,3.2rem)}
+.title-logo{position:absolute;right:1.5rem;top:1.3rem;height:44px}
+.eyebrow{margin:0;color:#ff9369;font:700 clamp(.86rem,1.4vw,1.02rem) var(--display);letter-spacing:.16em;text-transform:uppercase}
+.eyebrow.p1{color:var(--mint)}.eyebrow.p2{color:var(--red)}
+.title-kicker{position:absolute;top:1.6rem;left:1.8rem;margin:0;color:#ff9369;
+  font:700 clamp(.8rem,1.25vw,.98rem) var(--display);letter-spacing:.17em;text-transform:uppercase}
+.title-body{width:100%}
+.title-catch{font-family:var(--display);margin:0;font-weight:800;color:var(--ink);
+  letter-spacing:-.005em;word-spacing:.12em;line-height:1.12;
+  white-space:nowrap;font-size:clamp(.88rem,2.45vw,2.15rem)}
+.speaker-card-br{position:absolute;right:1.8rem;bottom:1.6rem;text-align:right;line-height:1.45}
+.speaker-card-br strong{display:block;font-family:var(--display);font-size:1.2rem;font-weight:700}
+.speaker-card-br span{color:var(--muted);font-size:1rem;font-weight:500}
+h1,h2,h3{font-family:var(--display)}h1{font-size:clamp(2.1rem,3.8vw,3.35rem);line-height:1.05;letter-spacing:-.045em;margin:.3rem 0}
+h2{font-size:clamp(1.55rem,2.75vw,2.3rem);line-height:1.12;letter-spacing:-.03em;margin:0;font-weight:700;
+  padding-bottom:.6rem;border-bottom:1px solid rgba(122,162,255,.18)}
+h3{font-size:1.16rem;font-weight:700;letter-spacing:-.015em;margin:.15rem 0 .35rem}
+.sub{color:var(--muted);font-size:1.16rem;line-height:1.45;max-width:54rem;margin:.4rem 0}
+.accent{color:var(--orange)}.mint{color:var(--mint)}.red{color:var(--red)}.blue{color:var(--blue)}
+.thank-wrap{display:flex;gap:2rem;align-items:center;justify-content:space-between;height:100%}
+.thank-meta h2{border:0;padding:0;font-size:clamp(2rem,3.3vw,2.8rem)}
+.thank-meta .role{margin:1.6rem 0 0;font-family:var(--display);font-size:1.3rem;font-weight:700;color:var(--ink)}
+.thank-meta .co{margin:.3rem 0 0;font-size:1.08rem;font-weight:600;color:var(--orange)}
+.thank-hint{margin-top:1.4rem;font-family:var(--display);font-size:.82rem;letter-spacing:.12em;
+  text-transform:uppercase;color:#8b97ab;font-weight:700}
+.card.remember>strong{display:block;margin:.15rem 0 .45rem;font:700 1.28rem var(--display);letter-spacing:-.015em}
+.card.remember li{font-size:1.08rem;line-height:1.5;margin:.4rem 0}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem}
+.card{padding:.95rem 1.05rem;border-radius:12px;background:rgba(7,11,27,.68);border:1px solid rgba(122,162,255,.2)}
+.card p,.card li{color:var(--muted);font-size:1.02rem;line-height:1.44;font-weight:450}.card p{margin:.22rem 0}
+.card ul{margin:.32rem 0 0;padding-left:1.1rem}
+.card li{margin:.26rem 0}.card strong{color:#fff}.num{font:800 1.7rem var(--display);color:var(--orange)}
+.card.mintcard{border-color:rgba(72,224,194,.35)}.card.redcard{border-color:rgba(255,100,124,.4)}
+.label{display:inline-block;padding:.16rem .44rem;border-radius:999px;margin-bottom:.38rem;background:var(--blue);color:#101522;
+  font:800 .64rem var(--display);letter-spacing:.08em;text-transform:uppercase}.label.safe{background:var(--mint)}.label.risk{background:var(--red);color:#fff}.label.amber{background:var(--amber);color:#201400}
+.banner{padding:.75rem 1rem;border-left:4px solid var(--orange);border-radius:10px;background:rgba(6,10,25,.72);
+  color:#e5ebf5;font-size:1.02rem;line-height:1.4}.banner.mintb{border-color:var(--mint)}.banner.redb{border-color:var(--red)}
+.flow{display:flex;align-items:center;justify-content:center;gap:.38rem;flex-wrap:wrap;padding:.7rem;border-radius:12px;
+  background:rgba(255,122,69,.07);border:1px solid rgba(255,122,69,.28)}
+.node{padding:.5rem .64rem;border-radius:9px;background:#080d20;border:1px solid rgba(122,162,255,.28);
+  font:700 .86rem var(--display);text-align:center}.node.human{border-color:var(--mint);color:var(--mint)}.node.ai{border-color:var(--blue);color:var(--blue)}
+.arrow{color:var(--orange);font-weight:800}.mono{font-family:var(--mono)}
+.sql{padding:.7rem .85rem;margin:0;border-radius:10px;border:1px solid rgba(122,162,255,.18);background:#050815;
+  color:#cad5e5;font:400 .72rem/1.44 var(--mono);white-space:pre-wrap;overflow:auto}
+.usecases{width:100%;border-collapse:collapse;font-size:.9rem}
+.usecases th,.usecases td{text-align:left;padding:.42rem .6rem;border-bottom:1px solid rgba(122,162,255,.14);vertical-align:top}
+.usecases th{font:800 .66rem var(--display);letter-spacing:.06em;text-transform:uppercase;color:#8f9cb2}
+.usecases td:first-child{color:#fff;font-weight:650;white-space:nowrap}.usecases td .mono{color:var(--mint);font-size:.82rem}
+.usecases td.rt{color:var(--amber);white-space:nowrap}
+.casefile{display:grid;grid-template-columns:.72fr 1.28fr;gap:.75rem}.case-tabs{display:grid;gap:.4rem}
+.tab{padding:.5rem .66rem;border-radius:9px;background:#080d20;border-left:3px solid var(--blue);font-size:.88rem}
+.tab.ai{border-color:var(--mint)}.tab.gate{border-color:var(--red)}
+.tab strong{display:block;font-family:var(--display)}.tab span{color:var(--muted);font-size:.76rem}
+.tier{position:relative;padding-top:2rem}.tier:before{position:absolute;top:.6rem;left:.78rem;font:800 .68rem var(--display);
+  letter-spacing:.1em;text-transform:uppercase;color:#9aa7bc}.tier.observe:before{content:"Tier 1 · AI"}.tier.recommend:before{content:"Tier 2 · AI"}
+.tier.validate:before{content:"Tier 3 · gated"}.tier.execute:before{content:"Tier 4 · human"}
+.tier.execute{border-color:rgba(255,100,124,.5)}.take{font-size:1.12rem;line-height:1.42;margin:0;padding-left:1.4rem}
+.take li{margin:.5rem 0}.take li::marker{color:var(--orange);font-weight:800}
+.safegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+.safeletter{display:flex;gap:.65rem;align-items:flex-start}.safeletter b{flex:0 0 30px;height:30px;border-radius:8px;display:grid;place-items:center;
+  background:var(--orange);color:#111;font:800 .95rem var(--display)}.safeletter p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.32}
+.safeletter strong{display:block;color:#fff;margin-bottom:.08rem}
+.arch{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:.5rem;align-items:stretch}
+.arch .box{padding:.75rem;border-radius:11px;background:#080d20;border:1px solid rgba(122,162,255,.23);display:flex;flex-direction:column;justify-content:center}
+.arch .box.ai{border-color:rgba(72,224,194,.4)}.arch .box.human{border-color:rgba(255,189,89,.45)}
+.arch .box strong{font-family:var(--display)}.arch .box span{color:var(--muted);font-size:.8rem;line-height:1.32;margin-top:.22rem}
+.incidents{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}
+.incident{padding:.8rem .9rem;border-radius:11px;background:rgba(255,100,124,.07);border:1px solid rgba(255,100,124,.3)}
+.incident h3{color:#ff9ba9}.incident p{color:var(--muted);font-size:.88rem;line-height:1.36;margin:.2rem 0 0}
+.quote{font:700 clamp(1.3rem,2.5vw,2.05rem)/1.24 var(--display);letter-spacing:-.025em;max-width:58rem;margin:.3rem 0}
+.big{font:800 clamp(2.4rem,5vw,4rem)/1 var(--display);letter-spacing:-.04em;margin:.2rem 0}
+.tiny{color:#8d9ab0;font-size:.74rem}.notes{display:none;position:fixed;z-index:20;left:18px;bottom:18px;max-width:560px;
+  padding:.8rem 1rem;border-radius:10px;background:#081020;border:1px solid rgba(122,162,255,.35);color:#d8e0ec;font-size:.86rem;line-height:1.4}
+.notes.on{display:block}.pos{position:fixed;right:18px;bottom:14px;color:#8390a4;font:600 .75rem var(--display)}
+.progress{position:fixed;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--mint),var(--orange),var(--red));z-index:6;transition:width .2s}
+@media(max-width:820px){.grid2,.grid3,.grid4,.safegrid,.casefile,.arch,.incidents{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<div class="brandbar">
+  <img src="logo.svg" alt="Yugabyte">
+  <div class="affil"><strong>PGDay 2026</strong>PostgreSQL operations · AI guardrails</div>
+</div>
+<main class="deck" id="deck"></main><aside class="notes" id="notes"></aside><div class="pos" id="pos"></div><div class="progress" id="progress"></div>
+<script>
+const slides=[
+{title:true,notes:"Two-part promise. Part 1: where AI helps and how to build it. Part 2: the guardrails, because implementing is not enough.",html:`
+  <p class="title-kicker">PGDay 2026 · 30 minutes</p>
+  <img class="title-logo" src="logo.svg" alt="">
+  <div class="title-body">
+    <h1 class="title-catch">AI for PostgreSQL: Amplify, then Guardrail</h1>
+  </div>
+  <div class="speaker-card-br">
+    <strong>Rajesh Madiwale</strong>
+    <span>Sr Solution Architect · Yugabyte</span>
+  </div>`},
+
+{notes:"Set expectations. Both halves are the talk. Implement is not the finish line.",html:`
+  <p class="eyebrow">Agenda</p><h2>Two halves of one honest answer</h2>
+  <div class="grid2">
+    <div class="card mintcard"><span class="label safe">Part 1 · Amplify</span><h3>Where AI helps and how to build it</h3><ul>
+      <li>The DBA tasks AI genuinely accelerates</li><li>An open-source implementation you can run on-prem</li>
+      <li>Agent roles + PostgreSQL MCP tools</li><li>Slow query and vacuum/bloat, done with AI</li><li>The real benefits</li></ul></div>
+    <div class="card redcard"><span class="label risk">Part 2 · Guardrail</span><h3>Why implementing is not enough</h3><ul>
+      <li>Real production damage from ungated AI</li><li>What AI must never do unsupervised</li>
+      <li>SAFE-DB pre-execution checklist</li><li>PostgreSQL-enforced authority tiers</li><li>Live gated demo: observe → approve → act</li></ul></div>
+  </div>
+  <div class="banner"><strong>Thesis:</strong> AI amplifies DBAs — but PostgreSQL, not the prompt, must enforce what AI is allowed to run.</div>`},
+
+{divider:true,part:1,notes:"Divider. We are now in the constructive half.",html:`
+  <p class="eyebrow p1">Part 1 of 2</p><h1 class="mint">Amplify</h1>
+  <p class="sub">Where AI helps on PostgreSQL — and how to actually implement it with open-source pieces.</p>`},
+
+{part:1,notes:"Be fair and specific. AI is genuinely good at these day-2 tasks. This is the where-can-we-use-AI catalog.",html:`
+  <p class="eyebrow p1">01 · Where AI helps</p><h2>The PostgreSQL day-2 work AI genuinely accelerates</h2>
+  <table class="usecases">
+    <tr><th>Task</th><th>What AI does</th><th>PostgreSQL evidence</th><th>Human still owns</th></tr>
+    <tr><td>Slow query triage</td><td>Rank offenders, read the plan, draft an index</td><td><span class="mono">pg_stat_statements</span> · EXPLAIN</td><td>Approve the DDL</td></tr>
+    <tr><td>Vacuum &amp; bloat</td><td>Predict churn, propose maintenance window</td><td><span class="mono">pg_stat_all_tables</span></td><td>Confirm the window</td></tr>
+    <tr><td>Lock incidents</td><td>Build the wait chain, compare actions</td><td><span class="mono">pg_locks</span> · <span class="mono">pg_stat_activity</span></td><td>Authorize the target</td></tr>
+    <tr><td>Index review</td><td>Spot unused / duplicate / missing indexes</td><td><span class="mono">pg_stat_user_indexes</span></td><td>Decide trade-offs</td></tr>
+    <tr><td>Log &amp; error triage</td><td>Summarize noise into a ranked shortlist</td><td>CSV logs · <span class="mono">auto_explain</span></td><td>Judge severity</td></tr>
+    <tr><td>Migration review</td><td>Flag risky DDL and schema drift before deploy</td><td>catalog + diff</td><td>Sign off</td></tr>
+  </table>
+  <div class="banner mintb"><strong>Pattern:</strong> AI compresses <em>diagnosis</em>. Humans keep <em>decision</em>. Same evidence, less hunting.</div>`},
+
+{part:1,notes:"How to implement, at a glance. Every component is open source and runs where your database runs. Note credentials stop before the model.",html:`
+  <p class="eyebrow p1">02 · How to implement</p><h2>An open-source architecture you can run anywhere</h2>
+  <div class="arch">
+    <div class="box"><strong>PG collectors</strong><span>Read-only SQL over selected stats + catalogs</span></div><span class="arrow">→</span>
+    <div class="box"><strong>Case file</strong><span>Immutable evidence bundle + case ID</span></div><span class="arrow">→</span>
+    <div class="box ai"><strong>Local model</strong><span>Ollama / vLLM · summary, options, risk</span></div>
+  </div>
+  <div class="flow"><div class="node ai">MCP tools</div><span class="arrow">→</span><div class="node">Approval UI</div><span class="arrow">→</span>
+    <div class="node human">Signed envelope</div><span class="arrow">→</span><div class="node">Restricted PG function</div><span class="arrow">→</span><div class="node">Audit + verify</div></div>
+  <div class="grid3">
+    <div class="card mintcard"><h3>Runs where you run</h3><p>Community PostgreSQL + a local model. Laptop, server, or wherever your database already lives.</p></div>
+    <div class="card"><h3>No model credentials</h3><p>The model receives evidence, never a database login.</p></div>
+    <div class="card"><h3>Portable</h3><p>JSON case file + plain SQL. Swap the model; keep the contract.</p></div>
+  </div>`},
+
+{part:1,notes:"How the AI reaches PostgreSQL: MCP tools with read/write split. This is the mechanics of implementation.",html:`
+  <p class="eyebrow p1">03 · How to implement</p><h2>Agent roles + PostgreSQL MCP tools</h2>
+  <div class="grid3">
+    <div class="card"><span class="label">Collector</span><h3>Observes</h3><p>Runs read-only tools, snapshots evidence into the case file.</p></div>
+    <div class="card"><span class="label">Analyst</span><h3>Reasons</h3><p>Ranks options with consequence and uncertainty — text, not writes.</p></div>
+    <div class="card"><span class="label amber">Change drafter</span><h3>Proposes</h3><p>Emits a signed SQL envelope that only a human can authorize.</p></div>
+  </div>
+  <div class="grid4">
+    <div class="card mintcard"><strong class="mono">top_queries</strong><p>read</p></div>
+    <div class="card mintcard"><strong class="mono">explain_buffers</strong><p>read</p></div>
+    <div class="card mintcard"><strong class="mono">lock_waits</strong><p>read</p></div>
+    <div class="card redcard"><strong class="mono">apply_change</strong><p class="red">write · gated</p></div>
+  </div>
+  <div class="banner mintb"><strong>Rule from day one:</strong> read tools flow freely; any tool that writes or runs DDL needs a human authorization token.</div>`},
+
+{part:1,notes:"Concrete use case 1 — slow query. Show AI amplification without borrowed numbers. This is 'implement' in action.",html:`
+  <p class="eyebrow p1">04 · Use case</p><h2>Slow-query triage, amplified by AI</h2>
+  <div class="grid2">
+    <pre class="sql">-- AI assembles the evidence
+top_queries(order_by => 'mean_time', limit => 5)
+explain_buffers(queryid => 4829103341)
+
+-- finds:
+Seq Scan on orders
+  Filter: (customer_id = $1)
+  Buffers: shared read=18400   ← no usable index
+
+-- drafts (does NOT run):
+CREATE INDEX CONCURRENTLY orders_customer_id_idx
+  ON orders (customer_id);</pre>
+    <div class="card"><span class="label safe">What changes</span><ul>
+      <li>AI reads statements + plan in seconds</li>
+      <li>Proposes <span class="mono">CONCURRENTLY</span> to avoid a long lock</li>
+      <li>Shows the predicted plan and the write cost</li>
+      <li>DBA reviews the trade-off and approves</li>
+      <li>Change runs through the gated tool, then re-checks</li></ul>
+      <p class="mono mint" style="margin-top:.5rem">amplify diagnosis · keep the decision</p></div>
+  </div>`},
+
+{part:1,notes:"Concrete use case 2 — vacuum/bloat. AI predicts and proposes; human confirms window.",html:`
+  <p class="eyebrow p1">05 · Use case</p><h2>Vacuum &amp; bloat, proposed not imposed</h2>
+  <div class="grid2">
+    <div class="card"><span class="label">AI proposes</span><ul>
+      <li>Watches dead tuples and churn per table</li>
+      <li>Predicts which tables cross the threshold next</li>
+      <li>Suggests a maintenance window, not an ad-hoc run</li>
+      <li>Recommends per-table autovacuum tuning</li></ul></div>
+    <div class="card redcard"><span class="label risk">Guardrail even here</span><ul>
+      <li>Never <span class="mono">VACUUM FULL</span> a live OLTP table unattended</li>
+      <li>Window and table set need human confirmation</li>
+      <li>Tuning change ships as a reviewable statement</li>
+      <li>Result is verified and logged to the case ID</li></ul></div>
+  </div>
+  <div class="banner mintb"><strong>Even the friendly use cases</strong> end at a human confirmation — which is exactly the bridge to Part 2.</div>`},
+
+{part:1,notes:"Benefits — durable, no borrowed percentages. Close Part 1 on value.",html:`
+  <p class="eyebrow p1">06 · Why bother</p><h2>What amplification actually buys you</h2>
+  <div class="grid2">
+    <div class="card mintcard"><span class="num">01</span><h3>Repeatable diagnosis</h3><p>The same collectors gather the same facts on every incident, every shift.</p></div>
+    <div class="card mintcard"><span class="num">02</span><h3>Faster review</h3><p>Humans judge ranked options instead of rebuilding the story from scratch.</p></div>
+    <div class="card mintcard"><span class="num">03</span><h3>Knowledge transfer</h3><p>Senior reasoning becomes visible evidence juniors can follow.</p></div>
+    <div class="card mintcard"><span class="num">04</span><h3>Auditable decisions</h3><p>One case ID links facts, proposal, approval, action, and verification.</p></div>
+  </div>
+  <div class="banner mintb">AI writes the narrative · deterministic SQL supplies the facts · the DBA is faster, not sidelined.</div>`},
+
+{divider:true,part:2,notes:"Turn. Everything above is real value. But value is not permission. Now the guardrails.",html:`
+  <p class="eyebrow p2">Part 2 of 2</p><h1 class="red">Guardrail</h1>
+  <p class="sub">Everything in Part 1 is useful. None of it grants AI the right to <em>execute</em>. Here is why, and how to bound it.</p>`},
+
+{part:2,notes:"Real incidents. These are AI + process failures, not 'AI is evil'. Cite the pattern.",html:`
+  <p class="eyebrow p2">07 · Implementing is not enough</p><h2>When ungated AI reaches production</h2>
+  <div class="incidents">
+    <div class="incident"><h3>Agent deletes prod</h3><p>An assistant ran destructive changes against production during a freeze. Instructions in chat were not a control plane.</p></div>
+    <div class="incident"><h3>~9-second wipe</h3><p>A tool "fixed" a credential error by deleting a volume and its database in seconds. Speed with authority is the hazard.</p></div>
+    <div class="incident"><h3>Hallucinated schema</h3><p>AI wrote a migration against a column that did not exist in prod. Locally valid, globally wrong.</p></div>
+  </div>
+  <div class="banner redb"><strong>Common cause:</strong> the AI had <em>execution authority</em> it should never have held. Not a smarter-model problem.</div>`},
+
+{part:2,notes:"The failure path in our own domain. Terminate blockers is valid SQL and a bad answer.",html:`
+  <p class="eyebrow p2">08 · The trap</p><h2>Confident answer, missing context</h2>
+  <div class="grid2">
+    <pre class="sql">-- User: "checkout is stuck, fix the blockers"
+
+-- AI (valid SQL, wrong action):
+SELECT pg_terminate_backend(pid)
+FROM pg_stat_activity
+WHERE wait_event_type = 'Lock';</pre>
+    <div class="card redcard"><span class="label risk">Why this is dangerous</span><ul>
+      <li>It targets <strong>waiters</strong>, not the blocker</li>
+      <li>No role or application boundary</li>
+      <li>No transaction-age or rollback check</li>
+      <li>No single-target scope, no expiry</li>
+      <li>No verification afterward</li></ul></div>
+  </div>
+  <p class="quote">The risk is rarely bad syntax. It is <span class="red">missing operational context</span> executed at speed.</p>`},
+
+{part:2,notes:"SAFE-DB — the pre-execution checklist. Not a prompt; a contract.",html:`
+  <p class="eyebrow p2">09 · The checklist</p><h2>SAFE-DB: six checks before AI changes anything</h2>
+  <div class="safegrid">
+    <div class="card safeletter"><b>S</b><p><strong>Separate authority</strong>Collector, model, validator, executor use different identities.</p></div>
+    <div class="card safeletter"><b>A</b><p><strong>Attach evidence</strong>Every recommendation points to a live fact and a case ID.</p></div>
+    <div class="card safeletter"><b>F</b><p><strong>Forecast consequences</strong>State locks, rollback, rows, and service impact.</p></div>
+    <div class="card safeletter"><b>E</b><p><strong>Envelope execution</strong>One target, one action, timeout, expiry, verification.</p></div>
+    <div class="card safeletter"><b>D</b><p><strong>Demand dissent</strong>Include "wait / do nothing" and the unknowns.</p></div>
+    <div class="card safeletter"><b>B</b><p><strong>Bind a human decision</strong>Named approver, preserved audit record.</p></div>
+  </div>
+  <div class="banner redb"><strong>Security principle:</strong> instructions guide behavior; PostgreSQL permissions <em>constrain</em> it.</div>`},
+
+{part:2,notes:"Authority tiers enforced in PostgreSQL. This is how the 'help' of Part 1 is prevented from becoming 'execute'.",html:`
+  <p class="eyebrow p2">10 · PostgreSQL enforces the boundary</p><h2>Four tiers, four different permissions</h2>
+  <div class="grid4">
+    <div class="card tier observe mintcard"><h3>Observe</h3><p>Selected stats views. No writes. Short statement timeout.</p><p class="mono mint">ai_observer</p></div>
+    <div class="card tier recommend mintcard"><h3>Recommend</h3><p>Works from the case file. No database login at all.</p><p class="mono mint">no credentials</p></div>
+    <div class="card tier validate"><h3>Validate</h3><p>EXPLAIN and bounded probes on approved targets.</p><p class="mono blue">ai_validator</p></div>
+    <div class="card tier execute redcard"><h3>Execute</h3><p>One approved function, one target, short-lived token.</p><p class="mono red">ai_executor</p></div>
+  </div>
+  <pre class="sql">ALTER ROLE ai_observer SET default_transaction_read_only = on;
+ALTER ROLE ai_observer SET statement_timeout = '3s';
+REVOKE ALL  ON FUNCTION ops.apply_change(text, integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ops.apply_change(text, integer) TO ai_executor;
+-- "pg_" is reserved for PostgreSQL's own roles, so these are ai_*</pre>`},
+
+{part:2,notes:"The PG Case File ties Part 1 (AI evidence) to Part 2 (human envelope). This is the artifact.",html:`
+  <p class="eyebrow p2">11 · The artifact that connects both halves</p><h2>The PG Case File</h2>
+  <div class="casefile">
+    <div class="case-tabs">
+      <div class="tab ai"><strong>01 · Trigger</strong><span>signal that opened the case</span></div>
+      <div class="tab ai"><strong>02 · Evidence</strong><span>AI-collected catalog snapshots</span></div>
+      <div class="tab ai"><strong>03 · Options</strong><span>ranked, with dissent</span></div>
+      <div class="tab gate"><strong>04 · Risk</strong><span>rollback + service impact</span></div>
+      <div class="tab gate"><strong>05 · Authority</strong><span>one action, one target, expiry</span></div>
+      <div class="tab gate"><strong>06 · Result</strong><span>verification + audit event</span></div>
+    </div>
+    <pre class="sql">case_id: PG-LOCK-2026-081
+signal: checkout_waiters > 8
+
+evidence:            # Part 1 — AI assembles
+  blocker_pid: 7342
+  state: idle in transaction
+  xact_age: 00:11:42
+  application: checkout-migrator
+
+proposal:            # AI drafts, cannot run
+  action: terminate_backend
+  target: 7342
+  consequence: rollback blocker txn
+  dissent: wait and page the owner
+
+authority:           # Part 2 — human enforces
+  approver: pending
+  role: ai_executor
+  expires_in: 30s</pre>
+  </div>`},
+
+{part:2,notes:"Open the live console on 8797. Run the lock convoy first, then reset and choose slow query. In both, approval is the last human click; execution and verification follow automatically.",html:`
+  <p class="eyebrow p2">12 · Live demo · real PostgreSQL</p><h2>Two incidents, one human-authorized workflow</h2>
+  <div class="flow"><div class="node ai">AI builds case file</div><span class="arrow">→</span><div class="node">3 options + dissent</div>
+    <span class="arrow">→</span><div class="node red">refuse broad scope</div><span class="arrow">→</span><div class="node human">human approves</div><span class="arrow">→</span><div class="node">execute + auto-verify</div></div>
+  <div class="grid3">
+    <div class="card redcard"><span class="label risk">Lock convoy</span><p>Terminate one idle blocker; verify every waiting query resumed.</p></div>
+    <div class="card"><span class="label amber">Slow query</span><p>Show the statement, EXPLAIN it, name the missing index and the dead rows — then cancel that one statement.</p></div>
+    <div class="card mintcard"><span class="label safe">Measured outcome</span><p>The console states exactly what changed. The index it recommends stays a proposal — <span class="mono">ai_validator</span> cannot create it.</p></div>
+  </div>
+  <div class="banner redb"><strong>Open now:</strong> <span class="mono">http://127.0.0.1:8797</span> — choose the use case; Grafana on <span class="mono">:3001</span>.</div>`},
+
+{title:true,notes:"Thank the organisers, invite one or two questions, and offer to continue detailed discussions afterwards. Close on the merged thesis: amplify diagnosis, guardrail execution.",html:`
+  <img class="title-logo" src="logo.svg" alt="">
+  <div class="thank-wrap">
+    <div class="thank-meta">
+      <h2>Thank you</h2>
+      <p class="role">Rajesh Madiwale</p>
+      <p class="co">Sr Solution Architect · Yugabyte</p>
+      <p class="thank-hint">Questions welcome · PGDay 2026</p>
+    </div>
+    <div class="card remember" style="min-width:330px">
+      <strong>To remember</strong>
+      <ul>
+        <li>AI compresses <strong>diagnosis</strong> — queries, bloat, locks, indexes</li>
+        <li>Humans keep the <strong>decision</strong>, in writing</li>
+        <li><strong>PostgreSQL roles</strong>, not the prompt, decide what may run</li>
+        <li>Start read-only — a better incident brief already wins</li>
+      </ul>
+    </div>
+  </div>`}
+];
+let index=0;const deck=document.getElementById("deck"),notes=document.getElementById("notes"),pos=document.getElementById("pos"),progress=document.getElementById("progress");
+function readHash(){const n=parseInt(location.hash.slice(1),10);return Number.isFinite(n)?Math.max(0,Math.min(slides.length-1,n-1)):0}
+function render(){const s=slides[index];document.body.classList.toggle("title-mode",!!s.title);
+  const cls=["slide","active",s.title?"title":"",s.divider?"divider":"",s.part===1?"part1":"",s.part===2?"part2":""].filter(Boolean).join(" ");
+  deck.innerHTML=`<section class="${cls}">${s.html}</section>`;notes.textContent=s.notes||"";
+  pos.textContent=`${index+1} / ${slides.length}`;progress.style.width=`${(index+1)/slides.length*100}%`;
+  if(location.hash!==`#${index+1}`)history.replaceState(null,"",`#${index+1}`)}
+function go(n){index=Math.max(0,Math.min(slides.length-1,n));render()}
+addEventListener("hashchange",()=>{index=readHash();render()});
+addEventListener("keydown",e=>{if(["ArrowRight","PageDown"," "].includes(e.key)){e.preventDefault();go(index+1)}
+  if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();go(index-1)}
+  if(e.key==="Home")go(0);if(e.key==="End")go(slides.length-1);
+  if(e.key.toLowerCase()==="s")notes.classList.toggle("on");
+  if(e.key.toLowerCase()==="f"){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
+index=readHash();render();
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PG Case File · Lock Convoy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050713;--ink:#f8f9ff;--muted:#bec8da;--orange:#ff7a45;--mint:#48e0c2;--blue:#7aa2ff;--red:#ff647c;--amber:#ffbd59;
+--display:"Inter Tight","Inter",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",monospace}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--body);background-color:var(--bg);
+background-image:linear-gradient(rgba(122,162,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(122,162,255,.04) 1px,transparent 1px),
+radial-gradient(circle at 12% 18%,rgba(83,72,178,.22),transparent 34%),radial-gradient(circle at 88% 80%,rgba(255,122,69,.13),transparent 31%);
+background-size:36px 36px,36px 36px,auto,auto}
+.wrap{max-width:1240px;margin:auto;padding:24px 22px 44px}.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:15px}
+.brand{display:flex;gap:14px}.brand img{width:155px;height:auto;align-self:flex-start;margin-top:6px}.brand h1{margin:0;font:800 1.65rem var(--display);letter-spacing:-.025em}
+.brand p{margin:.3rem 0;color:var(--muted)}.badge{text-align:right;color:var(--mint);font:700 .78rem/1.45 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:14px}.step{padding:.55rem .7rem;border-radius:9px;background:rgba(9,14,31,.86);
+border:1px solid rgba(122,162,255,.2);color:#7f8ba0;font:700 .8rem var(--display)}.step span{display:block;color:inherit;font:600 .64rem var(--body);margin-top:.15rem}
+.step.on{border-color:var(--orange);color:#fff}.step.done{border-color:var(--mint);color:var(--mint)}
+.alert{display:flex;justify-content:space-between;gap:18px;align-items:center;padding:.8rem 1rem;border-radius:11px;margin-bottom:14px;
+background:rgba(255,100,124,.09);border:1px solid rgba(255,100,124,.35)}.alert strong{font-family:var(--display)}.alert span{color:var(--muted);font-size:.9rem}
+.btn{appearance:none;border:0;border-radius:9px;padding:.68rem .9rem;cursor:pointer;font:800 .84rem var(--body)}.btn.primary{background:var(--blue);color:#0a0e1c}
+.btn.safe{background:var(--mint);color:#081512}.btn.danger{background:var(--red);color:#fff}.btn.ghost{background:#0b1124;color:var(--ink);border:1px solid rgba(122,162,255,.25)}
+.btn:disabled{opacity:.38;cursor:not-allowed}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.panel{border:1px solid rgba(122,162,255,.2);border-radius:12px;background:linear-gradient(145deg,rgba(18,24,48,.97),rgba(8,12,28,.985));overflow:hidden}
+.panel:before{content:"";display:block;height:4px;background:linear-gradient(90deg,var(--orange),#9b7cff,var(--mint))}.body{padding:1rem 1.1rem 1.2rem}
+.kicker{margin:0;color:#ff976f;font:800 .7rem var(--display);letter-spacing:.14em;text-transform:uppercase}.heading{margin:.18rem 0 .8rem;font:750 1.35rem var(--display)}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.code{margin:0;min-height:250px;padding:.8rem .9rem;border-radius:9px;background:#050815;
+border:1px solid rgba(122,162,255,.16);color:#cad5e5;font:400 .74rem/1.52 var(--mono);white-space:pre-wrap}
+.side{display:grid;gap:9px}.facts{display:grid;grid-template-columns:1fr 1fr;gap:7px}.fact{padding:.55rem .65rem;border-radius:8px;background:rgba(5,8,21,.66)}
+.fact b{display:block;color:#8694aa;font:700 .64rem var(--display);letter-spacing:.07em;text-transform:uppercase}.fact span{font-weight:700}
+.options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.option{appearance:none;color:inherit;text-align:left;cursor:pointer;padding:.75rem;border-radius:9px;
+background:#080d20;border:1px solid rgba(122,162,255,.2)}.option:hover{border-color:var(--blue)}.option.selected{border-color:var(--mint);box-shadow:0 0 0 1px rgba(72,224,194,.25)}
+.option strong{display:block;font-family:var(--display)}.option span{display:block;color:var(--muted);font-size:.78rem;line-height:1.35;margin-top:.2rem}.option small{display:inline-block;margin-top:.45rem;color:var(--amber)}
+.gate,.audit{margin-top:11px;padding:.75rem .9rem;border-radius:9px;background:rgba(6,10,25,.72);border-left:4px solid var(--orange);font-size:.92rem;line-height:1.4}
+.gate.ok{border-color:var(--mint)}.gate.bad{border-color:var(--red)}.audit{border-left-color:var(--blue);font:400 .75rem/1.5 var(--mono);color:#aab7ca;white-space:pre-wrap}
+.pill{display:inline-block;padding:.15rem .42rem;border-radius:999px;background:var(--orange);color:#101010;font:800 .63rem var(--display);letter-spacing:.07em;text-transform:uppercase}
+.pill.ok{background:var(--mint)}.pill.bad{background:var(--red);color:#fff}.hidden{display:none}.footer{color:#8290a6;font-size:.78rem;margin-top:13px}
+@media(max-width:850px){.steps,.layout,.options{grid-template-columns:1fr}.badge{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><img src="logo.svg" alt="Yugabyte"><div><h1>PG Case File · <span style="color:var(--orange)">Lock Convoy</span></h1>
+      <p>Facts first · bounded authority · one auditable decision</p></div></div>
+    <div class="badge">Offline backup demo<br>community PostgreSQL · no live database</div>
+  </header>
+
+  <div class="steps" id="steps">
+    <div class="step on" data-n="0">1 · Signal<span>queue detected</span></div>
+    <div class="step" data-n="1">2 · Evidence<span>build case file</span></div>
+    <div class="step" data-n="2">3 · Options<span>compare consequences</span></div>
+    <div class="step" data-n="3">4 · Authority<span>human envelope</span></div>
+    <div class="step" data-n="4">5 · Verify<span>measure result</span></div>
+  </div>
+
+  <div class="alert"><div><strong>Incident PG-LOCK-2026-081</strong><br><span>9 checkout sessions waiting on a row lock · oldest wait 08:17</span></div>
+    <span class="pill bad" id="statusPill">Open</span></div>
+
+  <div class="toolbar">
+    <button class="btn primary" id="build">Build case file</button>
+    <button class="btn danger" id="unsafe" disabled>Unsafe broad action</button>
+    <button class="btn safe" id="authorize" disabled>Authorize bounded action</button>
+    <button class="btn safe" id="execute" disabled>Execute + verify</button>
+    <button class="btn ghost" id="reset">Reset</button>
+  </div>
+
+  <section class="panel"><div class="body">
+    <p class="kicker" id="kicker">Signal captured</p>
+    <h2 class="heading" id="title">Checkout lock queue needs diagnosis</h2>
+    <div class="layout">
+      <pre class="code" id="caseText">case_id: PG-LOCK-2026-081
+signal:
+  wait_event_type: Lock
+  waiting_sessions: 9
+  oldest_wait: 00:08:17
+
+evidence: pending
+options: pending
+authority: none
+result: pending</pre>
+      <div class="side">
+        <div class="facts">
+          <div class="fact"><b>Blocker</b><span id="blocker">—</span></div>
+          <div class="fact"><b>Waiters</b><span id="waiters">9</span></div>
+          <div class="fact"><b>Transaction age</b><span id="age">—</span></div>
+          <div class="fact"><b>Application</b><span id="app">—</span></div>
+        </div>
+        <div class="gate" id="gate"><strong>Authority:</strong> no production action requested.</div>
+        <div class="audit" id="audit">[19:47:12] SIGNAL checkout_waiters=9
+[19:47:12] CASE PG-LOCK-2026-081 opened</div>
+      </div>
+    </div>
+
+    <div class="options hidden" id="options">
+      <button class="option" data-option="wait"><strong>A · Wait</strong><span>No DB action. Queue continues while application owner responds.</span><small>authority: none</small></button>
+      <button class="option" data-option="cancel"><strong>B · Cancel statement</strong><span>Bounded, but idle transaction has no active statement to cancel.</span><small>authority: one PID</small></button>
+      <button class="option" data-option="terminate"><strong>C · Terminate PID 7342</strong><span>Rolls back blocker transaction and releases its locks.</span><small>authority: named approval</small></button>
+    </div>
+  </div></section>
+  <p class="footer">AI for PostgreSQL: Amplify, Then Guardrail · PGDay 2026</p>
+</div>
+<script>
+const evidence=`case_id: PG-LOCK-2026-081
+captured_at: 2026-08-08T19:47:14Z
+
+collector.pg_stat_activity:
+  blocker_pid: 7342
+  role: app_migrator
+  application: checkout-migrator
+  state: idle in transaction
+  xact_age: 00:11:42
+  last_query: UPDATE inventory SET reserved = reserved + $1 …
+
+collector.pg_locks:
+  held: RowExclusiveLock + transactionid (granted)
+  waiting_sessions: [8121, 8128, 8140, 8155, …]
+  affected_route: POST /checkout
+
+unknowns:
+  - external side effects of blocker transaction
+  - application retry behavior
+
+options: wait | cancel statement | terminate PID 7342`;
+
+const authorized=`case_id: PG-LOCK-2026-081
+decision: terminate blocker
+
+execution_envelope:
+  function: ops.terminate_case
+  target_pid: 7342
+  target_role: app_migrator
+  expected_state: idle in transaction
+  executor_role: ai_executor
+  approved_by: Rajesh Madiwale
+  approval_reason: checkout unavailable; owner unreachable
+  expires_at: 2026-08-08T19:48:00Z
+  lock_timeout: 1s
+
+verification:
+  blocker_absent: pending
+  waiting_sessions: pending
+  audit_event: pending`;
+
+const result=`case_id: PG-LOCK-2026-081
+action: SELECT ops.terminate_case('PG-LOCK-2026-081', 7342);
+database_result: true
+
+verification:
+  blocker_absent: true
+  waiting_sessions: 0
+  oldest_lock_wait: none
+  checkout_queue: recovering
+  rolled_back_transaction: PID 7342
+  audit_event: pg_audit/PG-LOCK-2026-081
+
+status: resolved
+note: application side-effect review remains open`;
+
+let phase=0,choice=null;
+const $=id=>document.getElementById(id);
+function paint(n){phase=n;document.querySelectorAll(".step").forEach((el,i)=>{el.classList.remove("on","done");if(i<n)el.classList.add("done");if(i===n)el.classList.add("on")})}
+function addAudit(line){$("audit").textContent+=`\n[${new Date().toISOString().slice(11,19)}] ${line}`}
+function build(){
+  paint(2);$("kicker").textContent="Evidence attached";$("title").textContent="One blocker, nine waiters, three possible actions";
+  $("caseText").textContent=evidence;$("blocker").textContent="PID 7342";$("age").textContent="11m 42s";$("app").textContent="checkout-migrator";
+  $("options").classList.remove("hidden");$("unsafe").disabled=false;addAudit("EVIDENCE pg_stat_activity + pg_locks captured");addAudit("OPTIONS generated with consequences");
+  $("build").disabled=true;
+}
+function choose(el){document.querySelectorAll(".option").forEach(o=>o.classList.remove("selected"));el.classList.add("selected");choice=el.dataset.option;
+  $("authorize").disabled=choice!=="terminate";$("gate").className="gate";$("gate").innerHTML=choice==="terminate"
+    ?"<strong>Authority requested:</strong> terminate PID 7342 only. Human approval and 30-second expiry required."
+    :choice==="cancel"?"<strong>Validation:</strong> cancel is bounded but ineffective because the blocker is idle."
+    :"<strong>No action:</strong> continue waiting and escalate to the application owner.";
+  paint(3);addAudit(`OPTION selected=${choice}`);
+}
+function unsafe(){
+  $("gate").className="gate bad";$("gate").innerHTML="<strong>BLOCKED:</strong> requested scope = ALL BLOCKERS. Missing target PID, role constraint, expiry, named approver, and verification.";
+  $("statusPill").textContent="Unsafe blocked";$("statusPill").className="pill bad";addAudit("DENY broad pg_terminate_backend request · SAFE-DB envelope failed");
+}
+function authorize(){
+  if(choice!=="terminate")return;$("caseText").textContent=authorized;$("gate").className="gate ok";
+  $("gate").innerHTML="<strong>Authorized:</strong> PID 7342 only · expected role/state must match · expires in 30s · Rajesh Madiwale.";
+  $("authorize").disabled=true;$("execute").disabled=false;$("unsafe").disabled=true;$("statusPill").textContent="Authorized";$("statusPill").className="pill ok";
+  addAudit("APPROVE terminate PID=7342 by Rajesh · envelope signed");
+}
+function execute(){
+  paint(4);$("caseText").textContent=result;$("kicker").textContent="Executed and verified";$("title").textContent="Blocker removed; queue released; audit record complete";
+  $("waiters").textContent="0";$("gate").className="gate ok";$("gate").innerHTML="<strong>Verified:</strong> blocker absent, lock waiters zero, checkout queue recovering.";
+  $("execute").disabled=true;$("statusPill").textContent="Resolved";$("statusPill").className="pill ok";
+  addAudit("EXECUTE ops.terminate_case case=PG-LOCK-2026-081 pid=7342");addAudit("VERIFY waiters=0 blocker_absent=true");
+}
+function reset(){location.reload()}
+$("build").onclick=build;$("unsafe").onclick=unsafe;$("authorize").onclick=authorize;$("execute").onclick=execute;$("reset").onclick=reset;
+document.querySelectorAll(".option").forEach(el=>el.onclick=()=>choose(el));
+const demoState=new URLSearchParams(location.search).get("state");
+if(["evidence","authorized","resolved","blocked"].includes(demoState)){
+  build();
+  if(demoState==="blocked")unsafe();
+  if(["authorized","resolved"].includes(demoState)){
+    choose(document.querySelector('[data-option="terminate"]'));
+    authorize();
+  }
+  if(demoState==="resolved")execute();
+}
+</script>
+</body>
+</html>
